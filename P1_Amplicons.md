@@ -2169,15 +2169,6 @@ write.table(
 )
 ```
 
-**Questions for discussion**
-
-- How many different phyla were identified in our samples?
-- Why do some ASVs have missing taxonomic assignments
-  at genus or species level?
-- Can multiple ASVs belong to the same bacterial genus?
-- Can an ASV without a genus-level assignment still
-  contribute to phylum-level analysis?
-
 We have now generated a comprehensive table containing
 sample identifiers, ASV identifiers, read counts and
 taxonomic classification at different taxonomic levels.
