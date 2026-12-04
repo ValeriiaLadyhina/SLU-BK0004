@@ -41,10 +41,8 @@ After completing this practical, you should be able to:
 - Assign taxonomy to ASVs using a reference database.
 - Generate and interpret microbial abundance tables.
 - Visualise the taxonomic composition of microbial communities.
-- Calculate and interpret basic microbial diversity metrics.
-- Critically evaluate the results and limitations of amplicon-based taxonomic profiling.
 
-  ## 1. Preparation of the working environment
+## 1. Preparation of the working environment
 
 ### 1.1. Create your working directory
 
@@ -2187,58 +2185,58 @@ We will explore which bacterial groups are present in
 the samples, their relative abundance, and how microbial
 community composition changes over time.
 
-### 5.1. Calculating relative abundance at phylum level
+### 5.1. Calculating relative abundance at genus level
 
 Different samples may contain different numbers of
 sequencing reads. Therefore, comparing raw read counts
 between samples can be misleading.
 
 To make samples more comparable, we will calculate
-the relative abundance of each bacterial phylum.
+the relative abundance of each bacterial genus.
 
 *Relative abundance represents the proportion of reads
 assigned to a particular taxonomic group relative to
 the total number of reads in a sample.*
 
-First, replace missing phylum assignments with
+First, replace missing genus assignments with
 "Unclassified":
 
 ```r
-taxonomy_abundance$Phylum[
-    is.na(taxonomy_abundance$Phylum)
+taxonomy_abundance$Genus[
+    is.na(taxonomy_abundance$Genus)
 ] <- "Unclassified"
 ```
 
 This allows us to retain reads that could not be
-classified at phylum level.
+classified at genus level.
 
 Next, sum the read counts of all ASVs belonging to
-the same phylum within each sample:
+the same genus within each sample:
 
 ```r
-phylum_abundance <- aggregate(
-    Count ~ Sample + Phylum,
+genus_abundance <- aggregate(
+    Count ~ Sample + Genus,
     data = taxonomy_abundance,
     FUN = sum
 )
 
-head(phylum_abundance)
+head(genus_abundance)
 ```
 
 Explanation of the arguments:
 
-- `Count ~ Sample + Phylum` – groups read counts
-  by sample and phylum.
+- `Count ~ Sample + Genus` – groups read counts
+  by sample and genus.
 - `data` – specifies the input table.
 - `FUN = sum` – sums the read counts within each group.
 
 Calculate relative abundance as a percentage:
 
 ```r
-phylum_abundance$Relative_abundance <-
-    phylum_abundance$Count /
-    ave(phylum_abundance$Count,
-        phylum_abundance$Sample,
+genus_abundance$Relative_abundance <-
+    genus_abundance$Count /
+    ave(genus_abundance$Count,
+        genus_abundance$Sample,
         FUN = sum) * 100
 ```
 
@@ -2246,14 +2244,14 @@ Relative abundance is calculated as:
 
 $$
 \text{Relative abundance (\%)} =
-\frac{\text{Reads assigned to a phylum}}
+\frac{\text{Reads assigned to a genus}}
 {\text{Total reads in the sample}} \times 100
 $$
 
 Explore the resulting table:
 
 ```r
-head(phylum_abundance)
+head(genus_abundance)
 ```
 
 Check that the relative abundances sum to 100%
@@ -2262,32 +2260,43 @@ within each sample:
 ```r
 aggregate(
     Relative_abundance ~ Sample,
-    data = phylum_abundance,
+    data = genus_abundance,
     FUN = sum
 )
+```
+
+Check how many classified genera were identified
+across all samples:
+
+```r
+length(unique(
+    genus_abundance$Genus[
+        genus_abundance$Genus != "Unclassified"
+    ]
+))
 ```
 
 Save the resulting table:
 
 ```r
 write.table(
-    phylum_abundance,
-    file = "results/Phylum_relative_abundance.tsv",
+    genus_abundance,
+    file = "results/Genus_relative_abundance.tsv",
     sep = "\t",
     row.names = FALSE,
     quote = FALSE
 )
 ```
 
-### 5.2. Visualising microbial community composition
+### 5.2. Visualising microbial community composition at genus level
 
 One of the most commonly used visualisations in
 microbiome studies is a stacked bar plot.
 
 In this plot, each bar represents an individual sample,
-and different colours represent different taxonomic
-groups. The size of each coloured segment corresponds
-to the relative abundance of that taxonomic group.
+and different colours represent different bacterial
+genera. The size of each coloured segment corresponds
+to the relative abundance of that genus.
 
 Load the package required for visualisation:
 
@@ -2298,8 +2307,8 @@ library(ggplot2)
 Arrange the samples in chronological order:
 
 ```r
-phylum_abundance$Sample <- factor(
-    phylum_abundance$Sample,
+genus_abundance$Sample <- factor(
+    genus_abundance$Sample,
     levels = c(
         "F3D0", "F3D7", "F3D9",
         "F3D141", "F3D142", "F3D143"
@@ -2314,20 +2323,20 @@ which samples should appear in the plot.*
 Create a stacked bar plot:
 
 ```r
-p_phylum <- ggplot(
-    phylum_abundance,
+p_genus <- ggplot(
+    genus_abundance,
     aes(
         x = Sample,
         y = Relative_abundance,
-        fill = Phylum
+        fill = Genus
     )
 ) +
     geom_col() +
     labs(
         x = "Sample",
         y = "Relative abundance (%)",
-        fill = "Phylum",
-        title = "Microbial community composition"
+        fill = "Genus",
+        title = "Microbial community composition at genus level"
     ) +
     theme_bw()
 ```
@@ -2340,7 +2349,7 @@ Explanation of the plotting functions:
 | `aes()` | Specifies which variables are represented in the plot. |
 | `x = Sample` | Displays individual samples on the x-axis. |
 | `y = Relative_abundance` | Displays relative abundance on the y-axis. |
-| `fill = Phylum` | Assigns different colours to different phyla. |
+| `fill = Genus` | Assigns different colours to different genera. |
 | `geom_col()` | Creates a stacked bar plot from the supplied values. |
 | `labs()` | Defines axis labels, legend title and plot title. |
 | `theme_bw()` | Applies a clean black-and-white theme. |
@@ -2349,43 +2358,15 @@ Save the resulting plot:
 
 ```r
 ggsave(
-    "plots/Phylum_relative_abundance.png",
-    plot = p_phylum,
-    width = 10,
-    height = 6,
+    "plots/Genus_relative_abundance.png",
+    plot = p_genus,
+    width = 12,
+    height = 8,
     dpi = 150
 )
 ```
-
-Check that the plot has been generated:
-
-```r
-list.files("plots")
-```
-
 Download the generated image to your local computer
 and explore the microbial community composition.
 
-**Questions for discussion**
-
-- How many different phyla were detected in our samples?
-- Which phyla dominate the microbial communities?
-- Are the same dominant phyla present in all samples?
-- Can you observe differences between early and late
-  sampling time points?
-- Why do we use relative abundance rather than raw
-  read counts when comparing microbial composition?
-- Does relative abundance reflect the absolute number
-  of bacterial cells in a sample?
-- What additional information could we obtain by
-  investigating microbial composition at genus level?
-
-*Remember that relative abundance describes the
-proportion of sequencing reads assigned to a taxonomic
-group, rather than its absolute abundance in the
-microbial community.*
-
-*All six samples originate from the same mouse.
-Therefore, the observed differences describe temporal
-changes within this individual and cannot necessarily
-be generalised to the entire mouse population.*
+Q4 in Lab Quiz: Choose one of the sample on the plot and describe Genus level microbiome.
+Review the tutorial and describe the main analytical steps performed during the practical, from raw sequencing reads to microbial community visualisation. Explain the purpose of each step and why it is important for obtaining reliable taxonomic profiles (e.g. chimera identification and removal).
