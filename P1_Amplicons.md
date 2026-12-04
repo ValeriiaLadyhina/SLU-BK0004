@@ -420,20 +420,6 @@ The following parameters are used:
 | `compress` | `TRUE` | Save filtered FASTQ files in compressed format. |
 | `multithread` | `2` | Use two CPU threads. |
 
-**What are expected errors?**
-
-The expected number of sequencing errors is calculated from
-the individual Phred quality scores of nucleotides within a read.
-
-For example, a 200 bp read in which every nucleotide has a
-quality score of Q20 has two expected sequencing errors.
-
-Unlike average read quality, expected errors take into account
-the error probability of each individual nucleotide.
-
-For paired-end sequencing data, both reads must pass the
-filtering criteria for the read pair to be retained.
-
 #### 3.4.3. Examine the filtering results
 
 The `filterAndTrim()` function returns a table containing
@@ -465,25 +451,250 @@ filtering_stats$Retention_percent <- round(
 
 filtering_stats
 ```
+Q3 in Lab Quiz: How much on average of reads did you loose after quality filtering?
 
-Save the filtering statistics as a tab-separated file:
+### 3.5. Learning sequencing error rates
+
+Even after quality filtering and trimming, sequencing reads
+may contain errors introduced during sequencing.
+
+DADA2 uses a statistical error model to distinguish sequencing
+errors from genuine biological sequence variation.
+
+Different sequencing datasets may have different error patterns.
+Therefore, DADA2 estimates error rates directly from the
+sequencing data being analysed.
+
+The `learnErrors()` function iteratively estimates sequencing
+error rates and infers sequence composition until the estimates
+converge.
+
+#### 3.5.1. Learn error rates
+
+Since forward and reverse reads have different quality profiles,
+we will estimate their error models separately.
+
+```r
+# Learn error rates for forward reads
+errF <- learnErrors(filtFs, multithread = 2)
+
+# Learn error rates for reverse reads
+errR <- learnErrors(filtRs, multithread = 2)
+```
+
+- `filtFs` — filtered forward sequencing reads.
+- `filtRs` — filtered reverse sequencing reads.
+- `multithread` — number of CPU threads used for processing.
+- `errF` and `errR` — estimated error models.
+
+During this step, DADA2 reports the number of reads and
+nucleotides used to estimate sequencing error rates.
+
+#### 3.5.2. Visualise sequencing error rates
+
+Before proceeding with the analysis, it is important to examine
+the estimated error models.
+
+DADA2 provides the `plotErrors()` function for visualising
+the relationship between Phred quality scores and sequencing
+error rates.
+
+```r
+# Visualise error rates for forward reads
+pErrF <- plotErrors(errF, nominalQ = TRUE)
+
+# Visualise error rates for reverse reads
+pErrR <- plotErrors(errR, nominalQ = TRUE)
+```
+
+The argument `nominalQ = TRUE` adds the theoretical error rates
+expected from Phred quality scores.
+
+Save the generated plots:
+
+```r
+# Save forward read error model
+ggsave(
+  "plots/Forward_errors.png",
+  plot = pErrF,
+  width = 12,
+  height = 10,
+  dpi = 150
+)
+
+# Save reverse read error model
+ggsave(
+  "plots/Reverse_errors.png",
+  plot = pErrR,
+  width = 12,
+  height = 10,
+  dpi = 150
+)
+```
+
+Check that the plots have been generated:
+
+```r
+list.files("plots")
+```
+
+Download the two images to your local computer and examine
+the estimated error rates.
+
+#### 3.5.3. Understanding the error plots
+
+Each panel represents a possible sequencing error.
+For example, A2G represents a situation where the original
+nucleotide A was incorrectly sequenced as G.
+
+- **X-axis:** Phred quality score — how confident the
+  sequencing instrument is that a nucleotide was
+  identified correctly.
+
+- **Y-axis:** Probability of a particular sequencing error.
+  For example, 0.01 means that this error occurs approximately
+  once per 100 nucleotide calls of the original base.
+  A logarithmic scale is used to make both high and low
+  error probabilities visible.
+
+- **Grey points:** Error frequencies observed by DADA2
+  in our sequencing data. Larger points indicate more
+  observations.
+
+- **Black line:** The error probability estimated by DADA2
+  based on our sequencing data.
+
+- **Red line:** The error probability expected based on
+  the Phred quality scores reported by the sequencing
+  instrument.
+
+Ideally, error probabilities should decrease as sequencing
+quality increases. However, the actual error frequencies
+may differ from those expected from the Phred quality scores.
+
+#### Why do we need an error model?
+
+Our sequencing reads may differ from each other for two reasons:
+
+1. Genuine biological differences between DNA sequences.
+2. Errors introduced during sequencing.
+
+DADA2 needs to distinguish between these two possibilities.
+
+By learning how frequently different sequencing errors occur
+at different quality scores, DADA2 can determine whether an
+observed sequence is likely to represent a genuine biological
+variant or a sequencing error.
+
+Without this step, sequencing errors could be incorrectly
+identified as new Amplicon Sequence Variants (ASVs), leading
+to an overestimation of microbial diversity.
+
+#### 3.5.4. Save the error models
+
+Save the estimated error models as R objects so that they
+can be reused without repeating the error-learning step.
+
+```r
+saveRDS(errF, "results/Forward_error_model.rds")
+saveRDS(errR, "results/Reverse_error_model.rds")
+```
+
+The `saveRDS()` function saves an R object to a file.
+The object can subsequently be restored using `readRDS()`.
+### 3.6. Denoising and inference of Amplicon Sequence Variants (ASVs)
+
+After learning the sequencing error rates, we can use the
+estimated error models to distinguish genuine biological
+sequence variants from sequencing errors.
+
+This process is called **denoising**.
+
+#### 3.6.1. Infer sequence variants
+
+DADA2 provides the `dada()` function for sequence inference.
+
+We will process forward and reverse reads separately,
+using their corresponding error models.
+
+```r
+# Denoise forward reads
+dadaFs <- dada(
+  filtFs,
+  err = errF,
+  multithread = 2
+)
+
+# Denoise reverse reads
+dadaRs <- dada(
+  filtRs,
+  err = errR,
+  multithread = 2
+)
+```
+
+The following arguments are used:
+
+| Argument | Description |
+| --- | --- |
+| `filtFs` / `filtRs` | Filtered and trimmed sequencing reads |
+| `err` | Previously estimated sequencing error model |
+| `multithread` | Number of CPU threads used for processing |
+
+By default, DADA2 performs sequence inference independently
+for each sample.
+
+#### 3.6.2. Examine the denoising results
+
+Inspect the results for the first sample:
+
+```r
+# Forward reads
+dadaFs[[1]]
+
+# Reverse reads
+dadaRs[[1]]
+```
+
+The output shows how many sequence variants were inferred
+from the original unique sequences.
+
+We can also examine the inferred sequences and their
+abundances:
+
+```r
+head(getUniques(dadaFs[[1]]))
+```
+
+The `getUniques()` function returns the inferred sequences
+and the number of reads assigned to each sequence.
+
+#### 3.6.3. Compare the number of inferred sequence variants
+
+Calculate the number of inferred sequence variants for
+forward and reverse reads in each sample.
+
+```r
+denoising_stats <- data.frame(
+  Sample = sample.names,
+  Variants_forward = sapply(
+    dadaFs, function(x) length(getUniques(x))
+  ),
+  Variants_reverse = sapply(
+    dadaRs, function(x) length(getUniques(x))
+  )
+)
+
+denoising_stats
+```
+
+Save the results:
 
 ```r
 write.table(
-  filtering_stats,
-  file = "results/filtering_stats.tsv",
+  denoising_stats,
+  file = "results/denoising_stats.tsv",
   sep = "\t",
   row.names = FALSE,
   quote = FALSE
 )
-```
-
-Check that the filtered sequencing files have been generated:
-
-```r
-list.files("results/filtered")
-```
-
-
-
-
