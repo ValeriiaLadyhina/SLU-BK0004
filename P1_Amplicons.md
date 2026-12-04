@@ -222,22 +222,27 @@ corresponding samples.
 # Define the directory containing the sequencing reads
 path <- "data"
 
-# Identify forward reads
-fnFs <- sort(list.files(
-  path,
-  pattern = "_R1.fastq$",
-  full.names = TRUE
-))
+# Identify forward read files
+fnFs <- list.files(path, pattern = "_R1\\.fastq$", full.names = TRUE)
 
-# Identify reverse reads
-fnRs <- sort(list.files(
-  path,
-  pattern = "_R2.fastq$",
-  full.names = TRUE
-))
+# Extract sample names from forward read filenames
+sample.names <- sub("_R1\\.fastq$", "", basename(fnFs))
 
-# Extract sample names
-sample.names <- sub("_R1.fastq$", "", basename(fnFs))
+# Identify corresponding reverse read files
+fnRs <- file.path(path, paste0(sample.names, "_R2.fastq"))
+
+# Check that all corresponding reverse read files exist
+stopifnot(all(file.exists(fnRs)))
+
+# Create a table showing paired files
+samples <- data.frame(
+  Sample = sample.names,
+  Forward = fnFs,
+  Reverse = fnRs
+)
+
+# Display the table
+samples
 ```
 
 Check that the forward and reverse reads are correctly paired:
