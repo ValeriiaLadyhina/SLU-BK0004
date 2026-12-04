@@ -43,3 +43,111 @@ After completing this practical, you should be able to:
 - Visualise the taxonomic composition of microbial communities.
 - Calculate and interpret basic microbial diversity metrics.
 - Critically evaluate the results and limitations of amplicon-based taxonomic profiling.
+
+  ## 1. Preparation of the working environment
+
+### 1.1. Create your working directory
+
+Before starting the analysis, navigate to your personal working directory within the course project on Kebnekaise.
+
+Check your current location:
+
+```bash
+pwd
+```
+
+Create a directory for the metagenomics module and a subdirectory for Practical 1:
+
+```bash
+mkdir -p metagenomics/P1_Amplicons
+```
+
+Navigate to the newly created directory:
+
+```bash
+cd metagenomics/P1_Amplicons/
+```
+
+### 1.2. Copy the input data
+
+Copy the sequencing data and metadata from the shared course directory into your own working directory:
+
+```bash
+cp -r /proj/nobackup/bioinf2026/metagenomics/P1_Amplicons/data/ .
+```
+
+```bash
+cp -r /proj/nobackup/bioinf2026/metagenomics/P1_Amplicons/metadata/ .
+```
+
+- `cp` copies files and directories.
+- `-r` allows you to copy directories and their contents recursively.
+- `.` represents your current working directory.
+
+> [!IMPORTANT]
+> All analyses should be performed in your personal working directory. The shared course directory is read-only for students.
+
+### 1.3. Check your directory structure
+
+Use the following command to check that both directories have been successfully copied:
+
+```bash
+ls -lh
+```
+
+Your working directory should have the following structure:
+
+```text
+metagenomics/
+└── P1_Amplicons/
+    ├── data/
+    └── metadata/
+```
+
+## 2. Exploring the input data
+
+Before starting the analysis, it is important to familiarise yourself with the input data, including the number of files, file formats and file sizes.
+
+Navigate to the directory containing the sequencing data:
+
+```bash
+cd data/
+```
+
+### 2.1. Check the number of files
+
+List the available files:
+
+```bash
+ls
+```
+
+Count the number of FASTQ files:
+
+```bash
+ls *.fastq | wc -l
+```
+
+### 2.2. Check the file sizes
+
+Display the individual file sizes in a human-readable format:
+
+```bash
+ls -lh
+```
+
+Check the total disk space occupied by the sequencing data:
+
+```bash
+du -sh .
+```
+
+### Questions
+
+1. How many FASTQ files are present in the directory?
+2. How many biological samples do these files represent?
+3. Why is each sample represented by two FASTQ files?
+4. Which sample has the largest FASTQ files?
+5. Which sample has the smallest FASTQ files?
+6. What is the total size of the sequencing dataset?
+7. Why might the file sizes differ between samples?
