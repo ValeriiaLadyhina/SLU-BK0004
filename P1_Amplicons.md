@@ -141,13 +141,183 @@ Check the total disk space occupied by the sequencing data:
 ```bash
 du -sh .
 ```
+## 3. Quality assessment and preprocessing
 
-### Questions
+In this section, we will use [DADA2](https://benjjneb.github.io/dada2/)
+(Divisive Amplicon Denoising Algorithm 2), an R package developed
+for the analysis of amplicon sequencing data.
 
-1. How many FASTQ files are present in the directory?
-2. How many biological samples do these files represent?
-3. Why is each sample represented by two FASTQ files?
-4. Which sample has the largest FASTQ files?
-5. Which sample has the smallest FASTQ files?
-6. What is the total size of the sequencing dataset?
-7. Why might the file sizes differ between samples?
+DADA2 models sequencing errors and distinguishes biological sequence
+variation from sequencing errors, allowing us to identify Amplicon
+Sequence Variants (ASVs).
+
+The main steps of the DADA2 workflow are:
+
+1. Quality assessment
+2. Read filtering and trimming
+3. Learning sequencing error rates
+4. Dereplication and ASV inference
+5. Merging paired-end reads
+6. Chimera removal
+7. Generation of an ASV abundance table
+
+### 3.1. Preparing the software environment
+
+For this practical, we have prepared a container containing
+R (version 4.5.3), DADA2 (version 1.38.0) and its required dependencies.
+
+You do not need to install any additional software for this part
+of the practical.
+
+First, make sure that you are in your `P1_Amplicons` directory:
+
+```bash
+cd ~/metagenomics/P1_Amplicons/
+pwd
+```
+
+Define the path to the container:
+
+```bash
+CONTAINER="/proj/nobackup/bioinf2026/metagenomics/P1_Amplicons/containers/dada2.sif"
+```
+
+Start an interactive R session inside the container:
+
+```bash
+apptainer exec --cleanenv --bind "$PWD:$PWD" "$CONTAINER" R
+```
+
+- `apptainer exec` executes a command inside the container.
+- `--cleanenv` prevents most host environment variables from
+  interfering with the container environment.
+- `--bind "$PWD:$PWD"` makes your current working directory
+  accessible inside the container.
+- `R` starts an interactive R session.
+
+From this point, we will use R commands instead of Bash commands.
+
+Load the required R packages:
+
+```r
+library(dada2)
+library(ggplot2)
+library(Biostrings)
+```
+
+Check your working directory and the availability of the input files:
+
+```r
+getwd()
+list.files("data")
+```
+
+### 3.2. Identifying forward and reverse reads
+
+Before starting the analysis, we need to identify the forward (R1)
+and reverse (R2) sequencing files and associate them with their
+corresponding samples.
+
+```r
+# Define the directory containing the sequencing reads
+path <- "data"
+
+# Identify forward reads
+fnFs <- sort(list.files(
+  path,
+  pattern = "_R1.fastq$",
+  full.names = TRUE
+))
+
+# Identify reverse reads
+fnRs <- sort(list.files(
+  path,
+  pattern = "_R2.fastq$",
+  full.names = TRUE
+))
+
+# Extract sample names
+sample.names <- sub("_R1.fastq$", "", basename(fnFs))
+```
+
+Check that the forward and reverse reads are correctly paired:
+
+```r
+data.frame(
+  Sample = sample.names,
+  Forward = basename(fnFs),
+  Reverse = basename(fnRs)
+)
+```
+
+Verify that the sample names match:
+
+```r
+stopifnot(
+  identical(
+    sample.names,
+    sub("_R2.fastq$", "", basename(fnRs))
+  )
+)
+```
+
+If the sample names match, the last command will return no output.
+
+### 3.3. Quality assessment
+
+Before filtering and trimming sequencing reads, it is important
+to assess their quality.
+
+DADA2 provides the `plotQualityProfile()` function, which visualises
+the distribution of Phred quality scores at each position along
+the sequencing reads.
+
+We will use these quality profiles to select appropriate
+filtering and trimming parameters.
+
+Create a directory for the quality assessment results:
+
+```r
+dir.create("quality_control", showWarnings = FALSE)
+```
+
+Generate quality profiles for forward and reverse reads:
+
+```r
+pF <- plotQualityProfile(fnFs)
+pR <- plotQualityProfile(fnRs)
+```
+
+Since we are working on a remote computing cluster, we will save
+the plots as PNG files.
+
+```r
+# Save forward read quality profiles
+ggsave(
+  "quality_control/Forward_quality.png",
+  plot = pF,
+  width = 12,
+  height = 8,
+  dpi = 150
+)
+
+# Save reverse read quality profiles
+ggsave(
+  "quality_control/Reverse_quality.png",
+  plot = pR,
+  width = 12,
+  height = 8,
+  dpi = 150
+)
+```
+
+Check that both files have been generated:
+
+```r
+list.files("quality_control")
+```
+
+Download the two images to your local computer using your
+preferred file transfer method and examine the quality profiles.
+
+
