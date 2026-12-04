@@ -127,6 +127,7 @@ Count the number of FASTQ files:
 ```bash
 ls *.fastq | wc -l
 ```
+Q1 in Lab Quiz: How many files do you have in the data folder? 
 
 ### 2.2. Check the file sizes
 
@@ -242,33 +243,28 @@ samples <- data.frame(
 )
 
 # Display the table
-samples
+samples # check that the forward and reverse reads are correctly paired
 ```
-
-Check that the forward and reverse reads are correctly paired:
-
-```r
-data.frame(
-  Sample = sample.names,
-  Forward = basename(fnFs),
-  Reverse = basename(fnRs)
-)
-```
-
-Verify that the sample names match:
-
-```r
-stopifnot(
-  identical(
-    sample.names,
-    sub("_R2.fastq$", "", basename(fnRs))
-  )
-)
-```
-
-If the sample names match, the last command will return no output.
 
 ### 3.3. Quality assessment
+
+Before starting the analysis, create two directories to store
+the results and plots generated during this practical.
+
+```r
+# Create a directory for analysis results
+dir.create("results", showWarnings = FALSE)
+
+# Create a directory for plots
+dir.create("plots", showWarnings = FALSE)
+
+# Check the directory structure
+list.files()
+```
+
+The `dir.create()` function creates a new directory, while
+`showWarnings = FALSE` suppresses warnings if the directory
+already exists.
 
 Before filtering and trimming sequencing reads, it is important
 to assess their quality.
@@ -277,29 +273,23 @@ DADA2 provides the `plotQualityProfile()` function, which visualises
 the distribution of Phred quality scores at each position along
 the sequencing reads.
 
-We will use these quality profiles to select appropriate
-filtering and trimming parameters.
-
-Create a directory for the quality assessment results:
+Generate quality profiles for forward and reverse reads separately:
 
 ```r
-dir.create("quality_control", showWarnings = FALSE)
-```
+# Generate quality profiles for forward reads
+pF <- plotQualityProfile(samples$Forward)
 
-Generate quality profiles for forward and reverse reads:
-
-```r
-pF <- plotQualityProfile(fnFs)
-pR <- plotQualityProfile(fnRs)
+# Generate quality profiles for reverse reads
+pR <- plotQualityProfile(samples$Reverse)
 ```
 
 Since we are working on a remote computing cluster, we will save
-the plots as PNG files.
+the plots as PNG files using the `ggsave()` function.
 
 ```r
 # Save forward read quality profiles
 ggsave(
-  "quality_control/Forward_quality.png",
+  "plots/Forward_quality.png",
   plot = pF,
   width = 12,
   height = 8,
@@ -308,7 +298,7 @@ ggsave(
 
 # Save reverse read quality profiles
 ggsave(
-  "quality_control/Reverse_quality.png",
+  "plots/Reverse_quality.png",
   plot = pR,
   width = 12,
   height = 8,
@@ -319,10 +309,181 @@ ggsave(
 Check that both files have been generated:
 
 ```r
-list.files("quality_control")
+list.files("plots")
 ```
 
-Download the two images to your local computer using your
-preferred file transfer method and examine the quality profiles.
+Download the two images to your local computer and examine
+the quality profiles. 
+
+Q2 in Lab Quiz: Describe what do you see on the plots of quality. Is the quality good/bad, smilar between forward and reversed reads, similar in-between different samples? What do you think will be the optimal solution to improve quality of the reads?
+
+### 3.4. Filtering and trimming
+
+Based on the quality profiles generated in the previous section,
+we can select appropriate filtering and trimming parameters.
+
+Forward reads maintain relatively high quality throughout most
+of their length, while reverse reads show a pronounced decrease
+in quality after approximately 150–160 bp.
+
+We will therefore truncate:
+
+- Forward reads at position 240 (removing the last 10 bp).
+- Reverse reads at position 160 (removing the last 90 bp).
+
+When selecting truncation parameters for paired-end amplicon
+sequencing data, it is important to retain sufficient overlap
+between forward and reverse reads for successful merging.
+
+The expected overlap can be calculated as:
+
+**Overlap = Forward read length + Reverse read length - Amplicon length**
+
+For our dataset, assuming an amplicon length of approximately 253 bp:
+
+**Overlap = 240 + 160 - 253 = 147 bp**
+
+This should provide sufficient overlap for merging the paired-end
+reads later in the analysis.
+
+#### 3.4.1. Prepare output files
+
+First, create a directory for the filtered sequencing reads:
+
+```r
+dir.create("results/filtered", showWarnings = FALSE)
+```
+
+Define the paths and names of the output FASTQ files using
+the sample names identified earlier:
+
+```r
+# Define output files for forward reads
+filtFs <- file.path(
+  "results/filtered",
+  paste0(sample.names, "_R1_filtered.fastq.gz")
+)
+
+# Define output files for reverse reads
+filtRs <- file.path(
+  "results/filtered",
+  paste0(sample.names, "_R2_filtered.fastq.gz")
+)
+
+# Assign sample names to the output files
+names(filtFs) <- sample.names
+names(filtRs) <- sample.names
+```
+
+Add the output file paths to our existing `samples` table:
+
+```r
+samples$Forward_filtered <- filtFs
+samples$Reverse_filtered <- filtRs
+
+samples
+```
+
+#### 3.4.2. Filter and trim sequencing reads
+
+DADA2 provides the `filterAndTrim()` function for quality
+filtering and trimming of sequencing reads.
+
+We will use the filtering parameters recommended in the
+[official DADA2 tutorial](https://benjjneb.github.io/dada2/tutorial.html#filter-and-trim).
+
+```r
+out <- filterAndTrim(
+  samples$Forward,
+  filtFs,
+  samples$Reverse,
+  filtRs,
+  truncLen = c(240, 160),
+  maxN = 0,
+  maxEE = c(2, 2),
+  truncQ = 2,
+  rm.phix = TRUE,
+  compress = TRUE,
+  multithread = 2
+)
+```
+
+The following parameters are used:
+
+| Parameter | Value | Description |
+| --- | --- | --- |
+| `truncLen` | `c(240, 160)` | Truncate forward and reverse reads at positions 240 and 160, respectively. Reads shorter than the required length are discarded. |
+| `maxN` | `0` | Discard reads containing ambiguous nucleotides (N). |
+| `maxEE` | `c(2, 2)` | Allow a maximum of two expected sequencing errors per retained forward or reverse read. |
+| `truncQ` | `2` | Truncate a read at the first nucleotide with a quality score of 2 or lower. |
+| `rm.phix` | `TRUE` | Remove reads matching the PhiX sequencing control. |
+| `compress` | `TRUE` | Save filtered FASTQ files in compressed format. |
+| `multithread` | `2` | Use two CPU threads. |
+
+**What are expected errors?**
+
+The expected number of sequencing errors is calculated from
+the individual Phred quality scores of nucleotides within a read.
+
+For example, a 200 bp read in which every nucleotide has a
+quality score of Q20 has two expected sequencing errors.
+
+Unlike average read quality, expected errors take into account
+the error probability of each individual nucleotide.
+
+For paired-end sequencing data, both reads must pass the
+filtering criteria for the read pair to be retained.
+
+#### 3.4.3. Examine the filtering results
+
+The `filterAndTrim()` function returns a table containing
+the number of read pairs before and after filtering.
+
+```r
+out
+```
+
+The output contains two columns:
+
+- `reads.in` — number of read pairs before filtering.
+- `reads.out` — number of read pairs retained after filtering.
+
+Calculate the percentage of retained read pairs for each sample:
+
+```r
+filtering_stats <- data.frame(
+  Sample = sample.names,
+  Reads_input = out[, "reads.in"],
+  Reads_filtered = out[, "reads.out"]
+)
+
+filtering_stats$Retention_percent <- round(
+  filtering_stats$Reads_filtered /
+  filtering_stats$Reads_input * 100,
+  2
+)
+
+filtering_stats
+```
+
+Save the filtering statistics as a tab-separated file:
+
+```r
+write.table(
+  filtering_stats,
+  file = "results/filtering_stats.tsv",
+  sep = "\t",
+  row.names = FALSE,
+  quote = FALSE
+)
+```
+
+Check that the filtered sequencing files have been generated:
+
+```r
+list.files("results/filtered")
+```
+
+
 
 
