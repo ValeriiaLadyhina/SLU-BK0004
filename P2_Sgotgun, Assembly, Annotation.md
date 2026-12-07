@@ -9,22 +9,37 @@ and host-derived sequences have been removed.
 
 You are now ready to investigate the microbial community.
 
-However, unlike in Practical 1, you have not been provided
-with a complete analytical pipeline. You need to decide which
-tools to use, find out how to access them, understand their
-requirements and develop your own analytical workflow.
+This practical will be divided into three parts, conducted
+over three days, covering the main stages of shotgun
+metagenomic analysis:
 
-This is a common situation in bioinformatics research.
-Knowing how to run a particular tool is important, but knowing
-how to find, evaluate and use unfamiliar tools independently
-is an equally important skill.
+- **Day 1 — Taxonomic profiling:** Identification of
+  microorganisms present in the samples using Illumina
+  short-read sequencing data.
 
-During this practical, we will investigate three main
-biological questions:
+- **Day 2 — Metagenomic assembly:** Reconstruction of longer
+  genomic sequences (contigs) from short sequencing reads
+  and assessment of assembly quality. 
 
-1. Which microorganisms are present in our samples?
-2. Can we reconstruct genomic sequences from our sequencing reads?
-3. Which genes are present, and what are their potential functions?
+- **Day 3 — Genome annotation:** Structural and functional
+  annotation of the assembled metagenomic sequences to
+  identify genes and investigate their potential biological
+  functions.
+
+Throughout these three days, you will follow a typical
+bioinformatics research workflow, starting with sequencing
+reads and progressing towards biological interpretation.
+
+In addition to learning the principles of metagenomic
+analysis, you will develop practical bioinformatics skills,
+including software discovery and installation, navigating
+software documentation, Bash scripting, managing
+computational resources and troubleshooting common errors.
+
+The aim is not simply to learn how to run specific
+bioinformatics tools, but to develop the skills and
+confidence needed to construct your own analytical
+workflows in future research projects.
 
 ---
 
@@ -101,142 +116,231 @@ available on the server.
 On Kebnekaise, software is organised using an environment
 module system.
 
-To search for Kaiju, run:
+When working on an HPC system, the following commands
+are useful for discovering and managing software.
+
+| Command | Description |
+|---|---|
+| `module spider` | List all software modules discoverable on the system. |
+| `module spider Kaiju` | Search for a specific tool and its available versions. |
+| `module keyword taxonomy` | Search for modules associated with a particular keyword. |
+| `module avail` | List modules available in the current software environment. |
+| `module list` | List currently loaded modules. |
+| `module load Kaiju/version` | Load a specific software version. |
+| `module unload Kaiju` | Unload a specific software module. |
+| `module purge` | Unload all modules that are not protected from removal. |
+| `module show Kaiju/version` | Display module configuration and environment variables. |
+| `module help Kaiju/version` | Display additional information about a module, if provided. |
+
+To search for kaiju run
 
 ```bash
-module spider Kaiju
+module spider kaiju
+```
+ Now you will see descirption og the tool, needed modules additionally to it, homepage.
+ 
+ Try to load module
+
+```bash
+module load Kaiju
+```
+You will get an error message - read it and try to reload module in a correct way.
+
+### What if the required software is not available? FYI! You don't need to test it now.
+
+If you cannot find the required tool on the server, or if
+the available version is outdated, you can either contact
+the system administrators and request an installation or
+install the software yourself.
+
+Before installing any software, consult its official
+documentation or GitHub repository.
+
+The following examples are provided for information only
+(FYI), using Kaiju as an example. You do not need to
+perform these installations during the practical.
+
+#### Option 1. Installation using Conda/Bioconda
+
+Conda is a package and environment management system,
+while Bioconda is a channel dedicated to bioinformatics
+software.
+
+```bash
+# Create an environment and install Kaiju
+conda create -n kaiju_env -c conda-forge -c bioconda \
+    --strict-channel-priority kaiju
+
+# Activate the environment
+conda activate kaiju_env
+
+# Check the installation
+which kaiju
+kaiju -h
 ```
 
-The `module spider` command searches for available software
-modules, including modules that may require additional
-dependencies to be loaded.
+Conda automatically manages the required software
+dependencies.
 
-Depending on the software and the computational environment,
-you may encounter several different situations:
+#### Option 2. Installation from source using GitHub
 
-1. The required tool is available.
-2. Multiple versions of the tool are available.
-3. The tool is available, but only an older version is installed.
-4. The tool requires additional software modules to be loaded.
-5. The tool is not available on the server.
+Software can also be downloaded directly from its GitHub
+repository and compiled locally.
 
-Each of these situations requires a slightly different
-approach.
+```bash
+# Download the source code
+git clone https://github.com/bioinformatics-centre/kaiju.git
+
+# Navigate to the source directory
+cd kaiju/src
+
+# Compile the software
+make
+
+# Add Kaiju to your PATH
+export PATH="$(realpath ../bin):$PATH"
+
+# Check the installation
+kaiju -h
+```
+
+This approach requires the necessary compilers and
+software dependencies to be available.
+
+Official documentation:
+https://github.com/bioinformatics-centre/kaiju
+
+#### Other installation methods
+
+Other commonly used approaches include:
+
+- **Mamba** — a Conda-compatible package manager.
+- **Docker** — software distributed in containers.
+- **Apptainer (Singularity)** — containers commonly used
+  on HPC systems.
+- **Precompiled binaries** — ready-to-use executable files.
+
+The choice of installation method depends on the software,
+server configuration and available permissions.
+
+**Remember:** Installing a tool does not necessarily mean
+that it is ready to use. Many bioinformatics tools,
+including Kaiju, also require reference databases, the description how to install and ehich database is usually available either on git or homepage.
 
 ### 1.3. Understanding software versions and dependencies
 
-Finding a software module does not necessarily mean that
-the tool is immediately ready to use.
+Different versions of the same bioinformatics tool may
+have different features, parameters, dependencies and
+computational requirements.
 
-Bioinformatics tools often depend on other software,
-libraries, compilers or programming languages.
+Before using a tool, it is good practice to check its
+version and explore the available parameters.
 
-To obtain more information about a specific software version,
-you can use:
+#### Checking the software version
 
 ```bash
-module spider Kaiju/<version>
+kaiju --version
 ```
 
-Replace `<version>` with one of the versions identified
-in the previous step.
+Note that not all tools support the `--version` option.
+Some display version information in their help message.
 
-Read the output carefully. It may contain information about
-additional modules that must be loaded before Kaiju can
-be used.
+#### Exploring available parameters
 
-#### Questions
+Most command-line tools provide a basic help message:
 
-- Is Kaiju available on Kebnekaise?
-- Which versions are available?
-- Does Kaiju require any additional modules?
-- Which version would you choose and why?
+```bash
+kaiju -h
+```
 
-Remember that the newest version is not necessarily always
-the most appropriate one. Compatibility, reproducibility
-and known software issues should also be considered.
+Other commonly used options are:
 
-### 1.4. What if the software is not available?
+```bash
+tool --help
+tool -h
+tool -v
+```
 
-In research, you will frequently encounter situations where
-the software you need is not installed on your computational
-system or where the available version does not meet your
-requirements.
+The help message usually provides information about:
 
-On a centrally managed HPC system, such as Kebnekaise,
-you may be able to contact the system administrators and
-request the installation of a particular tool or software
-version.
+- Required and optional parameters.
+- Input and output files.
+- Default settings.
+- Computational requirements, such as the number of threads.
 
-However, not every software installation request can be
-accommodated. You may also be working on a system where
-software management is your own responsibility.
+#### Where to find additional help?
 
-In these situations, you need to investigate how to install
-or access the software yourself.
+The command-line help message may not provide enough
+information to fully understand the software.
 
-There are several common approaches:
+Additional information can usually be found through:
 
-| Approach | Description |
-|---|---|
-| Environment modules | Use software installed and maintained on the HPC system. |
-| Conda/Mamba | Install software and its dependencies in an isolated environment. |
-| Containers | Use a preconfigured software environment, for example with Apptainer. |
-| Precompiled binaries | Download an executable version of the software. |
-| Installation from source | Download and compile the source code yourself. |
+- **Official software website** — general information,
+  documentation and tutorials.
+- **GitHub repository (README)** — installation instructions,
+  dependencies, parameters and examples.
+- **GitHub Issues** — reported errors, known limitations
+  and solutions to common problems. You can also ask
+  questions directly to the developers or community.
+- **Scientific publications** — information about the
+  underlying algorithm, validation and performance.
 
-The appropriate approach depends on the software requirements,
-your permissions and the policies of the computational system.
+For Kaiju, explore the following resources:
 
-Before attempting any installation, you should consult
-the official software documentation.
+- Official website: https://kaiju.binf.ku.dk/
+- GitHub: https://github.com/bioinformatics-centre/kaiju
+- GitHub Issues: https://github.com/bioinformatics-centre/kaiju/issues
 
-### 1.5. Exploring software documentation
+Before reporting a problem or asking a question, check
+whether someone has already encountered a similar issue.
 
-Most bioinformatics tools have an official website,
-a user manual or a GitHub repository.
+**Good practice:** Always record the software version
+used in your analysis, as this is important for
+reproducibility.
+### 1.4. Preparing the working environment
 
-These resources contain important information about:
+Before starting the analysis, we need to organise our
+working environment and obtain the input sequencing data.
 
-- The purpose of the software.
-- Installation instructions.
-- Software dependencies.
-- Supported input formats.
-- Available reference databases.
-- Command-line parameters.
-- Output files.
-- Example commands.
-- Known issues and limitations.
+#### 1.4.1. Create your working directory
 
-For Kaiju, the official GitHub repository is available here:
+Navigate to your personal home directory:
 
-https://github.com/bioinformatics-centre/kaiju
+```bash
+cd ~
+```
 
-Open the repository and explore its documentation.
+Create a directory for Practical 2:
 
-Do not simply copy the first command you find. First,
-try to understand what the software requires and how it
-should be applied to your own data.
+```bash
+mkdir -p metagenomics/Practical2
+cd metagenomics/Practical2
+```
 
-#### Task: Investigate Kaiju
+Create the following subdirectories:
 
-Using the official documentation, answer the following
-questions:
+```bash
+mkdir -p results logs scripts
+```
+This time, we will not create a separate `data/` directory
+or copy the input sequencing files into our personal
+directories. Instead, we will access the input data
+directly from the shared course directory to reduce
+unnecessary disk space usage on the server.
 
-1. What is the main purpose of Kaiju?
-2. What classification strategy does Kaiju use?
-3. Does Kaiju support paired-end sequencing data?
-4. Which input file formats does Kaiju accept?
-5. Does Kaiju require a reference database?
-6. Which reference databases are available?
-7. How can Kaiju be installed?
-8. What output files does Kaiju generate?
-9. Can Kaiju use multiple CPU cores?
-10. Which scientific publication should be cited when
-    using Kaiju?
+#### 1.4.2. Copy the input sequencing data
 
-You do not need to memorise all the available parameters.
+The sequencing data for this practical are available
+in the shared course directory.
 
-The aim of this exercise is to learn how to find the
-information required to use an unfamiliar bioinformatics
-tool independently.
+```bash
+ls /proj/nobackup/bioinf2026/metagenomics/Practical_2/data/*.fastq.gz data/
+```
+You should see four FASTQ files corresponding to two paired-end sequencing datasets (Sample1 and Sample2).
+Each dataset consists of two files: forward reads (R1) and reverse reads (R2).
+
+Check the total size of the input data:
+
+```bash
+du -sh /proj/nobackup/bioinf2026/metagenomics/Practical_2/data/*
+```
