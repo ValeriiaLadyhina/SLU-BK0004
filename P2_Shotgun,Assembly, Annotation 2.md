@@ -95,7 +95,8 @@ Pay particular attention to:
 - Output directories.
 - Logging.
 
-**Use the file with some explanations of the common error, aslo **
+**Use the file with some explanations of the common errors and principals of bash scripting.**
+https://github.com/ValeriiaLadyhina/SLU-BK0004/blob/3434318f0c5dcd710aa604ecea306e82b4975c2d/Principals%20of%20bash%20writing%20and%20common%20mistakes.md
 
 Some mistakes will prevent the script from running,
 while others may allow it to run but produce incorrect
