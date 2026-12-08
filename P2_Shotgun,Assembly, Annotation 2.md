@@ -213,28 +213,19 @@ may terminate with a `FileExistsError`.
 
 Now that you have identified and corrected the mistakes
 in the provided script, it is time to test whether your
-script actually works.
+script actually works. 
+*You can run either the corrected by yourself script or copy paste this one https://github.com/ValeriiaLadyhina/SLU-BK0004/blob/810bc55ad0bb92134941f28e7f4346e2560fb4c1/P2_megahit_script.sh.*
 
-#### 2.5.1. Create your script
-
-Create a new Bash script in your personal working directory:
+**Commands to remember**
 
 ```bash
-nano scripts/megahit.sh
+nano scripts/megahit.sh #creating script
 ```
-
-Insert your corrected version of the script, save the file
-and exit the text editor.
-
-#### 2.5.2. Check the script before submission
-
-Before submitting a computational job, it is good practice
-to check the Bash syntax:
+Check the Bash syntax:
 
 ```bash
 bash -n scripts/megahit.sh
 ```
-
 If no error messages appear, the Bash syntax is valid.
 
 However, this does not guarantee that your script will
@@ -278,7 +269,7 @@ problem independently.
 4. Consult the software documentation if necessary.
 5. Correct the script and resubmit the job.
 
-You can list your log files using:
+You can list your log files using and use *cat* to read them :
 
 ```bash
 ls -lht logs/megahit/
@@ -295,6 +286,53 @@ output directory already exists.
 Keep a record of the errors you encountered, their
 causes and how you resolved them.
 
-The aim of this exercise is not only to successfully
-run MEGAHIT, but also to learn how to independently
-identify and solve problems in bioinformatics workflows.
+#### 3. Analysis of results
+If you managed to run by yourself check **results/megahit/Sample1/** if you didn't run the script look for results in **/proj/nobackup/bioinf2026/metagenomics/Practical_2/results/megahit/Sample1**
+You will find several files and directories generated
+by MEGAHIT:
+
+| File or directory | Description |
+|---|---|
+| `final.contigs.fa` | The main output file containing the final assembled contigs in FASTA format. |
+| `intermediate_contigs/` | A directory containing intermediate assembly results generated during different stages of the assembly process, using different k-mer sizes. |
+| `log` | A log file describing the assembly process, including computational parameters, assembly progress, execution time and assembly statistics. It is useful for understanding the assembly process and troubleshooting errors. |
+| `options.json` | A file containing the input information, parameters and configuration used during the assembly. It is useful for documenting and reproducing the analysis. |
+
+The most important file for our subsequent analysis is
+**`final.contigs.fa`**.
+
+This file contains the reconstructed genomic sequences
+(contigs) that we will use for assembly quality assessment
+and, during the next practical, for structural and
+functional annotation.
+
+##### *Q2 choose one contig and blast it using ncbi blast. What genome does this contig encode? How long is the contig?*
+
+```bash
+head -n 100 PATH/final.contigs.fa #this will show top 100 lines of the file
+# !!! check PATH that will be correct for you !!!
+```
+
+You can also in the same way look in the end of the file
+```bash
+tail -n 100 PATH/final.contigs.fa
+```
+Copy paste one contig into blast 
+*nucleotide BLAST*
+https://blast.ncbi.nlm.nih.gov/Blast.cgi?PROGRAM=blastn&PAGE_TYPE=BlastSearch&LINK_LOC=blasthome
+or
+*blast x* nucleotide translated to protein
+https://blast.ncbi.nlm.nih.gov/Blast.cgi?PROGRAM=blastx&PAGE_TYPE=BlastSearch&LINK_LOC=blasthome
+
+Example how contigs looks in final.contigs.fa
+
+>k141_25478 flag=1 multi=3.1137 len=352
+CTGCCGGGCACGTTTTCCCATAAAGCAAATCGTAAGCCGTTGTTTTTTCTTGCATATCTAATAATCTCCATTGCTGAATAAAATAATGATGACTGCTCGCCTTGTAAGCCTTTTCTATTTCCTGCTACTGATAAGTTTTGGCACGGACTGCCGAACACAATCAAATCAATCTGACCCAACGCTTTTACCTGTTCCTCTGTAATCTTCGTTACATCGCCTAGGTTTGGTACATCAGGATAATGATGCTCTAGCACTGCACACGGAAAAGGCTCAATCTCACTAACCCCTACGCACTCCCAACCTAGCGGCTGCCATGCTTGAGTAGCAGCTTCAATGCCGCTAAATAGTGATA
+
+| Component | Meaning |
+|---|---|
+| `>` | Indicates the beginning of a new sequence in FASTA format. |
+| `k141` | The k-mer size associated with the assembly of this contig (141 nucleotides). |
+| `25478` | The numerical identifier assigned to the contig. |
+| `len=352` | The total length of the contig is 352 base pairs (bp). |
+
