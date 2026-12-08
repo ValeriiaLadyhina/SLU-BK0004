@@ -1,24 +1,4 @@
-## Introduction
-Imagine that you have received shotgun metagenomic sequencing data from a research project. The sequencing has been completed, the quality of the reads has been assessed, and low-quality and host-derived sequences have been removed.
-
-You are now ready to investigate the microbial community.
-
-This practical will be divided into three parts, conducted over three days, covering the main stages of shotgun metagenomic analysis:
-
-- **Day 1 — Taxonomic profiling:** Identification of microorganisms present in the samples using Illumina short-read sequencing data.
-
-- **Day 2 — Metagenomic assembly:** Reconstruction of longer genomic sequences (contigs) from short sequencing reads and assessment of assembly quality.
-
-- **Day 3 — Genome annotation:** Structural and functional annotation of the assembled metagenomic sequences to identify genes and investigate their potential biological functions.
-
-Throughout these three days, you will follow a typical bioinformatics research workflow, starting with sequencing reads and progressing towards biological interpretation.
-
-In addition to learning the principles of metagenomic analysis, you will develop practical bioinformatics skills, including software discovery and installation, navigating software documentation, Bash scripting, managing computational resources and troubleshooting common errors.
-
-The aim is not simply to learn how to run specific bioinformatics tools, but to develop the skills and confidence needed to construct your own analytical workflows in future research projects.
-
-
-## 2. Metagenomic assembly
+## 2. Metagenomic assembly Day 2
 
 During the previous practical, we investigated the taxonomic
 composition of our samples using Kaiju.
@@ -32,7 +12,7 @@ Our next biological question is:
 **Can we reconstruct longer genomic sequences from our
 short sequencing reads?**
 
-To answer this question, we will perform metagenomic assembly
+To answer this question, we (*try*) will perform metagenomic assembly
 using MEGAHIT.
 
 Unlike the previous practical, where we constructed a Bash
@@ -40,7 +20,7 @@ script step by step, today you will receive an existing
 script containing multiple intentional mistakes.
 
 Your task is to identify these mistakes, correct them and
-successfully perform metagenomic assembly.
+try perform metagenomic assembly. **If we will again have the same problem with server being overloaded (if you job foesn't start within 10 min), then you will again need to look on output files that I created.**
 
 ### Input data
 
@@ -50,9 +30,9 @@ for taxonomic profiling during the previous practical.
 
 The input data are located in the shared project directory:
 
-```bash
-/proj/nobackup/bioinf2026/metagenomics/Practical_2/data/
-```
+
+*/proj/nobackup/bioinf2026/metagenomics/Practical_2/data/*
+
 
 ### 2.1. Exploring MEGAHIT
 
@@ -67,18 +47,26 @@ module spider ...
 Load tool to the server
 
 ```bash
-module load...
+module load MEGAHIT/1.2.9
 ```
+*If you will use this command in the job script it will create a mistake, that is connected to environment, so **for the job script** load tool in the next way*
+
+```bash
+module --force purge
+module load GCCcore/13.3.0 MEGAHIT/1.2.9
+```
+
 Look on the git page of the tool https://github.com/voutcn/MEGAHIT and get help with the tool 
 
 ```bash
-tool --help
+megahit --help
 ```
 ##### *Q1 Find the basic usage of the tool and write the command for PE reads for Sample1**
+Either via *--help* or via git description.
 
 ### 2.2. Debugging a Bash script
 
-#### Part 1 — Finding mistakes (30 minutes)
+#### Part 1 — Finding mistakes (20 minutes)
 
 Work in small groups of 2–3 students.
 
@@ -107,6 +95,8 @@ Pay particular attention to:
 - Output directories.
 - Logging.
 
+**Use the file with some explanations of the common error, aslo **
+
 Some mistakes will prevent the script from running,
 while others may allow it to run but produce incorrect
 results.
@@ -114,9 +104,11 @@ results.
 The second type of mistake is particularly dangerous
 in bioinformatics.
 
-Do not submit the script before correcting it.
+**Do not submit the script. In 20 minutes we will go through script together step by step ti check if we found all the mistakes**
 
-##### Bad script
+
+
+##### Bad UGLY script
 
 ```Bash
 #!/bin/bash -l
@@ -165,3 +157,144 @@ megahit \
 
 echo "Job finished: $(date)"
 ```
+**After we wil check the script together you *can* proceed further to write the correct job script and try to run it, but if server again doesn't work or you are feeling overwhelmed just skip parts **
+### 2.3. Preparing the working environment
+
+Before running MEGAHIT, we need to prepare our working
+environment and organise the directories for our analysis.
+
+Navigate to your personal `Practical2` working directory
+that you created during the previous practical.
+
+Check your current location:
+
+```bash
+pwd
+ls -lh
+```
+
+You should already have the `scripts`, `logs` and `results`
+directories from the Kaiju analysis.
+
+To keep the results and log files generated by different
+bioinformatics tools organised, create separate directories
+for MEGAHIT:
+
+```bash
+mkdir -p logs/megahit
+mkdir -p results/megahit
+```
+
+Your directory structure at this point should look similar to this:
+
+```text
+Practical2/
+├── scripts/
+│   ├── kaiju.sh
+│   └── kaiju2table.sh
+├── logs/
+│   ├── kaiju/
+│   └── megahit/
+└── results/
+    ├── kaiju/
+    └── megahit/
+```
+
+**Important:** Different bioinformatics tools handle output
+directories differently.
+
+MEGAHIT will automatically create its own sample-specific output
+directory **`results/megahit/Sample1/`**, when you will start the script.
+
+If the specified output directory already exists, MEGAHIT
+may terminate with a `FileExistsError`.
+
+### 2.5. Testing and running your corrected script
+
+Now that you have identified and corrected the mistakes
+in the provided script, it is time to test whether your
+script actually works.
+
+#### 2.5.1. Create your script
+
+Create a new Bash script in your personal working directory:
+
+```bash
+nano scripts/megahit.sh
+```
+
+Insert your corrected version of the script, save the file
+and exit the text editor.
+
+#### 2.5.2. Check the script before submission
+
+Before submitting a computational job, it is good practice
+to check the Bash syntax:
+
+```bash
+bash -n scripts/megahit.sh
+```
+
+If no error messages appear, the Bash syntax is valid.
+
+However, this does not guarantee that your script will
+run successfully.
+
+Before proceeding, check the following:
+
+- Are the required software modules available?
+- Are the input file paths correct?
+- Are the forward and reverse reads correctly selected?
+- Are we analysing only Sample1?
+- Do the requested computational resources match the
+  MEGAHIT parameters?
+- Do the required log and parent output directories exist?
+
+#### 2.5.3. Submit your job
+
+```bash
+sbatch scripts/megahit.sh
+```
+
+Monitor the status of your job:
+
+```bash
+squeue -u "$USER"
+```
+
+#### 2.5.4. Troubleshooting
+
+Did your job fail?
+
+Do not worry — encountering errors is a normal part of
+bioinformatics analysis.
+
+Before asking for assistance, try to investigate the
+problem independently.
+
+1. Examine the standard output and standard error files.
+2. Identify the error message.
+3. Determine which part of the script caused the error.
+4. Consult the software documentation if necessary.
+5. Correct the script and resubmit the job.
+
+You can list your log files using:
+
+```bash
+ls -lht logs/megahit/
+```
+
+The option `-t` sorts files by modification time,
+showing the most recent files first.
+
+**Important:** Before resubmitting a failed MEGAHIT job,
+check whether the previous attempt created an output
+directory. MEGAHIT may refuse to run if the specified
+output directory already exists.
+
+Keep a record of the errors you encountered, their
+causes and how you resolved them.
+
+The aim of this exercise is not only to successfully
+run MEGAHIT, but also to learn how to independently
+identify and solve problems in bioinformatics workflows.
