@@ -1277,7 +1277,7 @@ echo "Job started: $(date)"
 kaiju2table \
     -t "${DB_DIR}/nodes.dmp" \
     -n "${DB_DIR}/names.dmp" \
-    -r phylum \ 
+    -r phylum \
     -o "${OUTPUT_DIR}/phylum_summary.tsv" \
     "${INPUT_DIR}"/*.kaiju.out
 
