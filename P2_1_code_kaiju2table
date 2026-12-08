@@ -1,1 +1,40 @@
+```bash
+#!/bin/bash -l
+#SBATCH -A hpc2ncourses2026-021
+#SBATCH --job-name=kaiju2table
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=1
+#SBATCH --mem=8G
+#SBATCH --time=00:30:00
+#SBATCH --output=logs/kaiju/%x_%j.out
+#SBATCH --error=logs/kaiju/%x_%j.err
 
+set -e
+
+module --force purge
+module load GCC/13.3.0 Kaiju
+
+# Define directories
+DB_DIR="/proj/nobackup/bioinf2026/metagenomics/Practical_2/kaiju_db"
+INPUT_DIR="results/kaiju"
+OUTPUT_DIR="results/kaiju/summary"
+
+# Create output directory
+mkdir -p "$OUTPUT_DIR"
+
+echo "Input directory: $INPUT_DIR"
+echo "Database directory: $DB_DIR"
+echo "Output directory: $OUTPUT_DIR"
+echo "Taxonomic rank: phylum"
+echo "Job started: $(date)"
+
+kaiju2table \
+    -t "${DB_DIR}/nodes.dmp" \
+    -n "${DB_DIR}/names.dmp" \
+    -r phylum \ 
+    -o "${OUTPUT_DIR}/phylum_summary.tsv" \
+    "${INPUT_DIR}"/*.kaiju.out
+
+echo "Job finished: $(date)"
+```
