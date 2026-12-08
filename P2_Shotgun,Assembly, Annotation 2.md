@@ -20,7 +20,7 @@ script step by step, today you will receive an existing
 script containing multiple intentional mistakes.
 
 Your task is to identify these mistakes, correct them and
-try perform metagenomic assembly. **If we will again have the same problem with server being overloaded (if you job foesn't start within 10 min), then you will again need to look on output files that I created.**
+try perform metagenomic assembly. **If we will again have the same problem with server being overloaded (if your job doesn't start within 10 min), then you will again need to look on output files that I created.**
 
 ### Input data
 
