@@ -300,3 +300,146 @@ The backslash must be the final character on the line.
 Do not add spaces or comments after it.
 
 The final line of the command does not require a backslash.
+
+### 10. Understanding and checking file paths
+
+Before running a bioinformatics analysis, it is important
+to understand the structure of your working directory and
+know where your input files, scripts and output files
+are located.
+
+Incorrect file paths are one of the most common reasons
+why bioinformatics scripts fail.
+
+#### Absolute and relative paths
+
+There are two ways to specify the location of a file
+or directory:
+
+| Path type | Example | Description |
+|---|---|---|
+| Absolute path | `/proj/nobackup/bioinf2026/metagenomics/Practical_2/data/Sample1_R1.fastq.gz` | Specifies the complete location of a file, starting from the root directory `/`. |
+| Relative path | `data/Sample1_R1.fastq.gz` | Specifies the location of a file relative to your current working directory. |
+
+It is generally recommended to use absolute paths for
+input data, reference databases and shared resources,
+especially when submitting jobs to an HPC system.
+
+Relative paths are useful for organising output files
+within your working directory and making scripts more
+portable.
+
+#### Understanding your directory structure
+
+Before writing or running a script, check your current
+location:
+
+```bash
+pwd
+```
+
+Explore the contents of your current directory:
+
+```bash
+ls -lh
+```
+
+If you want to explore the contents of another directory
+without navigating to it, provide the path directly:
+
+```bash
+ls -lh /proj/nobackup/bioinf2026/metagenomics/Practical_2/data/
+```
+
+#### Checking whether a file or directory exists
+
+You can use the `ls` command followed by the path to
+a specific file or directory.
+
+For example, to check whether an input file exists:
+
+```bash
+ls -lh /proj/nobackup/bioinf2026/metagenomics/Practical_2/data/Sample1_R1.fastq.gz
+```
+
+If the file exists and is accessible, the command will
+display information about the file, including its size,
+permissions and modification date.
+
+If the specified path does not exist, you will receive
+an error message similar to:
+
+```text
+No such file or directory
+```
+
+In this case, check:
+
+- Is the directory path correct?
+- Is the filename correct?
+- Is the file extension correct (`.fastq` or `.fastq.gz`)?
+- Is the capitalisation correct?
+- Are you working in the correct directory?
+- Do you have permission to access the file?
+
+Remember that Linux is case-sensitive. For example,
+`Sample1.fastq.gz` and `sample1.fastq.gz` are two
+different filenames.
+
+#### Checking paths stored in variables
+
+If a file path is stored in a variable, you can first
+display its value using `echo`:
+
+```bash
+echo "$R1"
+echo "$R2"
+```
+
+Then check whether the corresponding files exist:
+
+```bash
+ls -lh "$R1"
+ls -lh "$R2"
+```
+
+Remember that `echo` only displays the value of a
+variable. It does not check whether the file exists.
+
+#### Automatically checking files and directories in a script
+
+Bash also provides conditions that allow us to check
+whether files and directories exist automatically.
+
+| Condition | Meaning |
+|---|---|
+| `-e` | The file or directory exists. |
+| `-f` | The path exists and is a regular file. |
+| `-d` | The path exists and is a directory. |
+| `-s` | The path exists and has a size greater than zero. |
+| `-r` | The file or directory is readable. |
+
+For example, we can check whether our forward-read
+file exists before starting an analysis:
+
+```bash
+if [[ -f "$R1" ]]; then
+    echo "Input file exists."
+else
+    echo "ERROR: Input file not found."
+    exit 1
+fi
+```
+
+Here, `exit 1` terminates the script and indicates
+that an error has occurred.
+
+This is particularly useful when automating analyses
+of multiple samples, as it allows us to detect missing
+input files before starting computationally expensive
+analyses.
+
+**Good practice:** Always check your input paths before
+submitting a job to SLURM. A few seconds spent checking
+file paths can save hours of waiting for a job that
+will eventually fail.
