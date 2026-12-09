@@ -3,14 +3,12 @@
 #SBATCH --job-name=megahit
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
-#SBATCH --cpus-per-task=8
+#SBATCH --cpus-per-task=1
 #SBATCH --mem=32G
 #SBATCH --time=01:00:00
 #SBATCH --array=1
 #SBATCH --output=logs/megahit/%x_%A_%a.out
 #SBATCH --error=logs/megahit/%x_%A_%a.err
-
-set -e
 
 module --force purge
 module load GCCcore/13.3.0 MEGAHIT/1.2.9
